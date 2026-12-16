@@ -33,15 +33,28 @@ public:
     // 玩家名非空。首次加入成功返回 true，重复、已满或已开局时返回 false。
     bool join(const std::string& name) {
         // TODO 1. 保存成员并判断是否能加入。
-        if (player.find(name) == player.end() && count() < 2) {
+        auto it = player.find(name);
+        if (it == player.end() && count() < 2) {
             player.emplace(name,User(name,true));
             return true;
         }
+        //if (it->second.getisonline()) {
+        //    it->second.setisonline(true);
+        //}
         return false;
     }
-    bool lose(const std::string& name) {
+    bool leave(const std::string& name) {
+        auto it = player.find(name);
+        if (it == player.end()) {
+            return false;
+        }
+        if (it->second.getisready()) {
+            readyplayer--;
+            isstart = false;
+        }
+        //it->second.setisonline(false);
         player.erase(name);
-        isstart = false;
+        return true;
     }
     int count() const {
         // TODO 2. 返回当前房间人数。
@@ -50,7 +63,7 @@ public:
     // 只有房间成员第一次准备成功时返回 true。两人都准备好时自动开局。
     bool ready(const std::string& name) {
         auto it = player.find(name);
-        if (it == player.end() || isstart || it->second.getisready()) {
+        if (it == player.end() || isstart || it->second.getisready() || !it->second.getisonline()) {
             return false;
         }
         it->second.setisready(true);
@@ -109,6 +122,36 @@ int main() {
               && !r.ready("Y") && !r.ready("X") && !r.join("Z") && r.starts() == 1
               && other.starts() == 0 && other.count() == 0, "5. Start once, independent rooms");
     }
-    std::cout << "Score: " << score << "/5" << std::endl;
-    return score == 5 ? 0 : 1;
+    {
+        Room r;
+        check(r.join("A") && r.ready("A") && r.leave("A") && r.join("B")
+              && r.ready("B"),"6. Player disconnected");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.ready("A") && r.join("B") && r.ready("B")
+              && !r.leave("C") && r.leave("A") && r.join("A") && r.ready("A")
+              && r.starts() == 2, "7. Reconnect after disconnect");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.ready("A") && r.join("B") && r.ready("B")
+            && r.leave("A") && r.join("C") && r.ready("C") && r.count() == 2
+            && r.starts() == 2, "8. Disconnected one connect another");
+    }
+    {
+        Room r, other;
+        check(r.join("X") && r.join("Y") && r.ready("X") && r.ready("Y")
+            && other.join("A") && other.join("B") && other.ready("A") && other.ready("B")
+            && other.leave("A") && other.count() == 1 && other.join("X") && other.ready("X")
+            && other.starts() == 2, "9. Two independent rooms");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.ready("A") && r.join("B") && r.ready("B")
+            && r.leave("A") && r.count() == 1 && r.leave("B") && r.count() == 0 && r.join("C")
+            && r.join("D") && r.count() == 2 && r.starts() == 1, "10. All disconnect");
+    }
+    std::cout << "Score: " << score << "/10" << std::endl;
+    return score == 10 ? 0 : 1;
 }
