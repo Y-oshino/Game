@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class User {
@@ -32,7 +33,6 @@ class Room {
 public:
     // 玩家名非空。首次加入成功返回 true，重复、已满或已开局时返回 false。
     bool join(const std::string& name) {
-        // TODO 1. 保存成员并判断是否能加入。
         auto it = player.find(name);
         if (it == player.end() && count() < 2) {
             player.emplace(name,User(name,true));
@@ -50,17 +50,22 @@ public:
         }
         if (it->second.getisready()) {
             readyplayer--;
+        }
+        if (isstart) {
+            for (auto& it : player) {
+                it.second.setisready(false);
+            }
+            readyplayer = 0;
             isstart = false;
         }
+        
         //it->second.setisonline(false);
-        player.erase(name);
+        player.erase(it);
         return true;
     }
-    int count() const {
-        // TODO 2. 返回当前房间人数。
+    size_t count() const {
         return player.size();
     }
-    // 只有房间成员第一次准备成功时返回 true。两人都准备好时自动开局。
     bool ready(const std::string& name) {
         auto it = player.find(name);
         if (it == player.end() || isstart || it->second.getisready() || !it->second.getisonline()) {
@@ -73,14 +78,11 @@ public:
             startnum++;
         }
         return true;
-        // TODO 3. 未加入、重复准备或已开局时返回 false。
     }
     int starts() const {
-        // TODO 4. 返回这个房间累计触发开局的次数。本周每个房间只玩一局。
         return startnum;
     }
 private:
-    // TODO 0. 先想想要记住哪些信息。每个房间应当有独立的状态。
     std::unordered_map<std::string, User> player;
     bool isstart = false;
     int readyplayer = 0;
@@ -130,20 +132,20 @@ int main() {
     {
         Room r;
         check(r.join("A") && r.ready("A") && r.join("B") && r.ready("B")
-              && !r.leave("C") && r.leave("A") && r.join("A") && r.ready("A")
+              && !r.leave("C") && r.leave("A") && r.join("A") && r.ready("A") && r.ready("B")
               && r.starts() == 2, "7. Reconnect after disconnect");
     }
     {
         Room r;
         check(r.join("A") && r.ready("A") && r.join("B") && r.ready("B")
-            && r.leave("A") && r.join("C") && r.ready("C") && r.count() == 2
+            && r.leave("A") && r.join("C") && r.ready("C") && r.ready("B") && r.count() == 2
             && r.starts() == 2, "8. Disconnected one connect another");
     }
     {
         Room r, other;
         check(r.join("X") && r.join("Y") && r.ready("X") && r.ready("Y")
             && other.join("A") && other.join("B") && other.ready("A") && other.ready("B")
-            && other.leave("A") && other.count() == 1 && other.join("X") && other.ready("X")
+            && other.leave("A") && other.count() == 1 && other.join("X") && other.ready("X") && other.ready("B")
             && other.starts() == 2, "9. Two independent rooms");
     }
     {
@@ -152,6 +154,53 @@ int main() {
             && r.leave("A") && r.count() == 1 && r.leave("B") && r.count() == 0 && r.join("C")
             && r.join("D") && r.count() == 2 && r.starts() == 1, "10. All disconnect");
     }
-    std::cout << "Score: " << score << "/10" << std::endl;
+    auto play = [](Room& r) {
+        return r.join("A") && r.join("B") && r.ready("A") && r.ready("B") && r.starts() == 1;
+        };
+    {
+        Room r;
+        check(r.join("A") && r.ready("A") && r.leave("A") && r.join("B")
+            && r.ready("B") && r.count() == 1 && r.starts() == 0,
+            "A leaves before game; B alone cannot start");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.ready("A") && r.leave("B")
+            && !r.ready("A") && r.join("C") && r.ready("C") && r.starts() == 1,
+            "Unready B leaves before game; A stays ready");
+    }
+    {
+        Room r;
+        check(play(r) && !r.leave("X") && r.count() == 2 && r.starts() == 1
+            && !r.ready("A") && !r.join("X"), "Unknown player cannot leave an active game");
+    }
+    {
+        Room r;
+        check(play(r) && r.leave("A") && !r.leave("A") && r.leave("B") && r.count() == 0
+            && r.starts() == 1 && r.join("C") && r.join("D") && r.ready("C")
+            && r.ready("D") && r.starts() == 2, "Empty room retains its history");
+    }
+    {
+        Room r;
+        check(play(r) && r.leave("A") && r.ready("B") && r.starts() == 1,
+            "After game ends, B can ready again");
+    }
+    {
+        Room r;
+        check(play(r) && r.leave("A") && r.join("A") && r.ready("A") && r.starts() == 1
+            && r.ready("B") && r.starts() == 2, "Returning A needs B's new ready");
+    }
+    {
+        Room r;
+        check(play(r) && r.leave("A") && r.join("C") && r.ready("C") && r.starts() == 1
+            && r.ready("B") && r.starts() == 2, "New player C needs B's new ready");
+    }
+    {
+        Room r, other;
+        check(play(r) && play(other) && other.leave("A") && r.count() == 2 && r.starts() == 1
+            && !r.ready("B") && other.count() == 1 && other.starts() == 1,
+            "Leave affects only one room");
+    }
+    std::cout << "Score: " << score << "/18" << std::endl;
     return score == 10 ? 0 : 1;
 }
