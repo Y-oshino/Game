@@ -38,10 +38,30 @@ public:
             player.emplace(name,User(name,true));
             return true;
         }
-        //if (it->second.getisonline()) {
-        //    it->second.setisonline(true);
-        //}
         return false;
+    }
+    bool disconnect(const std::string& name) {
+        auto it = player.find(name);
+        if (it == player.end() || !it->second.getisonline() || disconnectplayer.count(name) || isstart) {
+            return false;
+        }
+        it->second.setisonline(false);
+        disconnectplayer.emplace(name);
+        if (it->second.getisready() && !isstart) {
+            it->second.setisready(false);
+            readyplayer--;
+        }
+        return true;
+    }
+    bool reconnect(const std::string& name) {
+        auto it = player.find(name);
+        //auto It = disconnectplayer.find(name);
+        if (!disconnectplayer.count(name) || it == player.end() || isstart) {
+            return false;
+        }
+        disconnectplayer.erase(name);
+        it->second.setisonline(true);
+        return true;
     }
     bool leave(const std::string& name) {
         auto it = player.find(name);
@@ -51,16 +71,14 @@ public:
         if (it->second.getisready()) {
             readyplayer--;
         }
+        player.erase(it);
         if (isstart) {
-            for (auto& it : player) {
-                it.second.setisready(false);
+            for (auto& its : player) {
+                its.second.setisready(false);
             }
             readyplayer = 0;
             isstart = false;
         }
-        
-        //it->second.setisonline(false);
-        player.erase(it);
         return true;
     }
     size_t count() const {
@@ -84,6 +102,7 @@ public:
     }
 private:
     std::unordered_map<std::string, User> player;
+    std::unordered_set<std::string> disconnectplayer;
     bool isstart = false;
     int readyplayer = 0;
     int startnum = 0;
@@ -92,10 +111,11 @@ private:
 
 // 以下为验收用例。每项使用全新的房间，先不要改动。
 int main() {
-    int score = 0;
+    int score = 0,passed = 0;
     auto check = [&](bool ok, const char* name) {
-        score += ok ? 1 : 0;
-        std::cout << (ok ? "[PASS] " : "[    ] ") << name << std::endl;
+        ++score;
+        passed += ok ? 1 : 0;
+        std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << "." << '\n';
     };
     {
         Room r;
@@ -201,6 +221,28 @@ int main() {
             && !r.ready("B") && other.count() == 1 && other.starts() == 1,
             "Leave affects only one room");
     }
-    std::cout << "Score: " << score << "/18" << std::endl;
-    return score == 10 ? 0 : 1;
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.ready("A") && r.disconnect("A") && !r.join("C")
+            && r.ready("B") && r.starts() == 0 && r.reconnect("A") && r.starts() == 0 && r.ready("A"),
+            "Disconnected after the A ready");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.ready("B") && r.disconnect("A")
+            && r.reconnect("A") && r.ready("A"), "Disconnected before the A ready");
+    }
+    {
+        Room r;
+        check(r.join("X") && !r.join("X") && r.disconnect("X") && !r.ready("X")
+            && r.leave("X") && !r.reconnect("X") && play(r), "Others can join later after X leave");
+    }
+    {
+        Room r;
+        check(play(r) && !r.disconnect("A") && !r.reconnect("B") && r.leave("A")
+            && r.join("C") && r.ready("B") && r.ready("C") && r.starts() == 2,
+            "After an abnormal execution, the next round can still continue");
+    }
+    std::cout << "Score: " << passed << "/" << score << '\n';
+    return passed == score ? 0 : 1;
 }
