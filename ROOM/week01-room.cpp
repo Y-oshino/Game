@@ -72,6 +72,7 @@ public:
             readyplayer--;
         }
         player.erase(it);
+        disconnectplayer.erase(name);
         if (isstart) {
             for (auto& its : player) {
                 its.second.setisready(false);
@@ -224,13 +225,13 @@ int main() {
     {
         Room r;
         check(r.join("A") && r.join("B") && r.ready("A") && r.disconnect("A") && !r.join("C")
-            && r.ready("B") && r.starts() == 0 && r.reconnect("A") && r.starts() == 0 && r.ready("A"),
-            "Disconnected after the A ready");
+            && r.ready("B") && r.starts() == 0 && r.reconnect("A") && r.starts() == 0 && r.ready("A")
+            && r.starts() == 1, "Disconnected after the A ready");
     }
     {
         Room r;
         check(r.join("A") && r.join("B") && r.ready("B") && r.disconnect("A")
-            && r.reconnect("A") && r.ready("A"), "Disconnected before the A ready");
+            && r.reconnect("A") && r.ready("A") && r.starts() == 1, "Disconnected before the A ready");
     }
     {
         Room r;
@@ -242,6 +243,53 @@ int main() {
         check(play(r) && !r.disconnect("A") && !r.reconnect("B") && r.leave("A")
             && r.join("C") && r.ready("B") && r.ready("C") && r.starts() == 2,
             "After an abnormal execution, the next round can still continue");
+    }
+    auto fresh = [](Room& r) {
+        return r.join("A") && r.disconnect("A") && r.leave("A")
+            && r.count() == 0 && r.join("A") && r.count() == 1;
+        };
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.ready("A") && r.disconnect("A")
+            && !r.join("C") && !r.ready("A") && r.count() == 2 && r.ready("B")
+            && r.starts() == 0 && r.reconnect("A") && r.starts() == 0
+            && r.ready("A") && r.starts() == 1, "Ready A disconnects");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.ready("B") && r.disconnect("A")
+            && r.reconnect("A") && r.ready("A") && r.starts() == 1, "B stays ready");
+    }
+    {
+        Room r;
+        check(!r.disconnect("X") && !r.reconnect("X") && r.count() == 0
+            && r.join("A") && !r.reconnect("A") && r.disconnect("A") && !r.disconnect("A")
+            && !r.join("A") && r.reconnect("A") && !r.reconnect("A"), "Reject invalid requests");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.ready("A") && r.ready("B")
+            && !r.disconnect("A") && !r.reconnect("B") && r.leave("A") && r.join("C")
+            && r.ready("B") && r.ready("C") && r.starts() == 2, "Active game");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.disconnect("A") && r.leave("A") && !r.reconnect("A")
+            && r.count() == 0 && r.join("B") && r.join("C"), "Leave releases capacity");
+    }
+    {
+        Room r;
+        check(fresh(r) && !r.reconnect("A"), "Fresh A is already online");
+    }
+    {
+        Room r;
+        check(fresh(r) && r.disconnect("A"), "Fresh A can disconnect");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.disconnect("A") && r.disconnect("B")
+            && r.count() == 2 && r.reconnect("B") && r.ready("B") && r.reconnect("A")
+            && r.ready("A") && r.starts() == 1, "Both players went offline");
     }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
