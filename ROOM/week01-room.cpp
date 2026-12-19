@@ -9,63 +9,58 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-
+enum class PlayerState {
+    Offline,//离线
+    Online,//在线未准备
+    Ready//在线已准备
+};
 class User {
 public:
     User() :
-        name(""), isonline(false), isready(false) {
+        name(""), state(PlayerState::Offline) {
     }
-    User(const std::string& name, bool isonline = false, bool isready = false) :
-        name(name), isonline(isonline), isready(isready) {
+    User(const std::string& name = "") :
+        name(name), state(PlayerState::Online) {
     }
-    bool getisonline() const { return isonline; }
-    void setisonline(bool is) { isonline = is; }
-
-    bool getisready() const { return isready; }
-    void setisready(bool is) { isready = is; }
+    PlayerState getState() {
+        return state;
+    }
+    void setState(PlayerState newstate) {
+        state = newstate;
+    }
 private:
     std::string name;
-    bool isonline;
-    bool isready;
+    PlayerState state;
 };
 
-enum class PlayerState {
-    Offline,
-    Online,
-    Ready
-};
 class Room {
 public:
     // 玩家名非空。首次加入成功返回 true，重复、已满或已开局时返回 false。
     bool join(const std::string& name) {
         auto it = player.find(name);
         if (it == player.end() && count() < 2) {
-            player.emplace(name,User(name,true));
+            player.emplace(name,User(name));
             return true;
         }
         return false;
     }
     bool disconnect(const std::string& name) {
         auto it = player.find(name);
-        if (it == player.end() || !it->second.getisonline() || isstart) {
+        if (it == player.end() || it->second.getState() == PlayerState::Offline || isstart) {
             return false;
         }
-        it->second.setisonline(false);
-        //disconnectplayer.emplace(name);
-        if (it->second.getisready() && !isstart) {
-            it->second.setisready(false);
+        if (it->second.getState() == PlayerState::Ready && !isstart) {
             readyplayer--;
         }
+        it->second.setState(PlayerState::Offline);
         return true;
     }
     bool reconnect(const std::string& name) {
         auto it = player.find(name);
-        //auto It = disconnectplayer.find(name);
-        if ( it == player.end() || it->second.getisonline() || isstart) {
+        if ( it == player.end() || it->second.getState() != PlayerState::Offline || isstart) {
             return false;
         }
-        //disconnectplayer.erase(name);
-        it->second.setisonline(true);
+        it->second.setState(PlayerState::Online);
         return true;
     }
     bool leave(const std::string& name) {
@@ -73,14 +68,13 @@ public:
         if (it == player.end()) {
             return false;
         }
-        if (it->second.getisready()) {
+        if (it->second.getState() == PlayerState::Ready) {
             readyplayer--;
         }
         player.erase(it);
-        //disconnectplayer.erase(name);
         if (isstart) {
             for (auto& its : player) {
-                its.second.setisready(false);
+                its.second.setState(PlayerState::Online);
             }
             readyplayer = 0;
             isstart = false;
@@ -92,10 +86,10 @@ public:
     }
     bool ready(const std::string& name) {
         auto it = player.find(name);
-        if (it == player.end() || isstart || it->second.getisready() || !it->second.getisonline()) {
+        if (it == player.end() || isstart || it->second.getState() != PlayerState::Online) {
             return false;
         }
-        it->second.setisready(true);
+        it->second.setState(PlayerState::Ready);
         readyplayer++;
         if (readyplayer == 2) {
             isstart = true;
@@ -108,7 +102,6 @@ public:
     }
 private:
     std::unordered_map<std::string, User> player;
-    //std::unordered_set<std::string> disconnectplayer;
     bool isstart = false;
     int readyplayer = 0;
     int startnum = 0;
