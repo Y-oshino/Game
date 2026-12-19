@@ -29,6 +29,11 @@ private:
     bool isready;
 };
 
+enum class PlayerState {
+    Offline,
+    Online,
+    Ready
+};
 class Room {
 public:
     // 玩家名非空。首次加入成功返回 true，重复、已满或已开局时返回 false。
@@ -42,11 +47,11 @@ public:
     }
     bool disconnect(const std::string& name) {
         auto it = player.find(name);
-        if (it == player.end() || !it->second.getisonline() || disconnectplayer.count(name) || isstart) {
+        if (it == player.end() || !it->second.getisonline() || isstart) {
             return false;
         }
         it->second.setisonline(false);
-        disconnectplayer.emplace(name);
+        //disconnectplayer.emplace(name);
         if (it->second.getisready() && !isstart) {
             it->second.setisready(false);
             readyplayer--;
@@ -56,10 +61,10 @@ public:
     bool reconnect(const std::string& name) {
         auto it = player.find(name);
         //auto It = disconnectplayer.find(name);
-        if (!disconnectplayer.count(name) || it == player.end() || isstart) {
+        if ( it == player.end() || it->second.getisonline() || isstart) {
             return false;
         }
-        disconnectplayer.erase(name);
+        //disconnectplayer.erase(name);
         it->second.setisonline(true);
         return true;
     }
@@ -72,7 +77,7 @@ public:
             readyplayer--;
         }
         player.erase(it);
-        disconnectplayer.erase(name);
+        //disconnectplayer.erase(name);
         if (isstart) {
             for (auto& its : player) {
                 its.second.setisready(false);
@@ -103,7 +108,7 @@ public:
     }
 private:
     std::unordered_map<std::string, User> player;
-    std::unordered_set<std::string> disconnectplayer;
+    //std::unordered_set<std::string> disconnectplayer;
     bool isstart = false;
     int readyplayer = 0;
     int startnum = 0;
