@@ -7,8 +7,6 @@
 #include <iostream>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
-#include <vector>
 enum class PlayerState {
     Offline,//离线
     Online,//在线未准备
@@ -19,10 +17,10 @@ public:
     User() :
         name(""), state(PlayerState::Offline) {
     }
-    User(const std::string& name = "") :
+    User(const std::string& name) :
         name(name), state(PlayerState::Online) {
     }
-    PlayerState getState() {
+    PlayerState getState() const{
         return state;
     }
     void setState(PlayerState newstate) {
@@ -49,7 +47,7 @@ public:
         if (it == player.end() || it->second.getState() == PlayerState::Offline || isstart) {
             return false;
         }
-        if (it->second.getState() == PlayerState::Ready && !isstart) {
+        if (it->second.getState() == PlayerState::Ready) {
             readyplayer--;
         }
         it->second.setState(PlayerState::Offline);
@@ -100,6 +98,24 @@ public:
     int starts() const {
         return startnum;
     }
+    std::string describe(const std::string& name) const {
+        auto it = player.find(name);
+        if (it == player.end()) {
+            return "Absent";
+        }
+        switch (it->second.getState()) {
+        case PlayerState::Offline:
+            return "Offline";
+            break;
+        case PlayerState::Online:
+            return "Online";
+            break;
+        case PlayerState::Ready:
+            return "Ready";
+            break;
+        }
+        return "";
+    };
 private:
     std::unordered_map<std::string, User> player;
     bool isstart = false;
@@ -288,6 +304,13 @@ int main() {
         check(r.join("A") && r.join("B") && r.disconnect("A") && r.disconnect("B")
             && r.count() == 2 && r.reconnect("B") && r.ready("B") && r.reconnect("A")
             && r.ready("A") && r.starts() == 1, "Both players went offline");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.describe("A") == "Online", "");
+    }
+    {
+        User u;
     }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
