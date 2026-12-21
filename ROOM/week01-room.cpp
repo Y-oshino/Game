@@ -106,15 +106,12 @@ public:
         switch (it->second.getState()) {
         case PlayerState::Offline:
             return "Offline";
-            break;
         case PlayerState::Online:
             return "Online";
-            break;
         case PlayerState::Ready:
             return "Ready";
-            break;
         }
-        return "";
+        return "Unknown";
     };
 private:
     std::unordered_map<std::string, User> player;
@@ -307,10 +304,39 @@ int main() {
     }
     {
         Room r;
-        check(r.join("A") && r.describe("A") == "Online", "");
+        check(r.describe("X") == "Absent" && r.starts() == 0 && r.count() == 0, "Player does not exist");
     }
     {
-        User u;
+        Room r;
+        check(r.join("A") && r.describe("A") == "Online" && r.ready("A") && r.describe("A") == "Ready",
+            "Player has joined and is ready");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.ready("A") && r.disconnect("A") && r.describe("A") == "Offline",
+            "The player is offline");
+    }
+    {
+        Room r;
+        const Room& view = r;
+        check(
+            view.describe("A") == "Absent"
+            && view.count() == 0
+            && view.starts() == 0,
+            "Query absent player without changing room"
+        );
+    }
+    {
+        Room r;
+        r.join("A"); r.join("B"); r.ready("A"); r.disconnect("A"); r.ready("B");
+        const Room& view = r;
+        check(view.describe("A") == "Offline" && view.describe("B") == "Ready",
+            "Player A went offline before playing, while Player B is still online");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.leave("A") && r.describe("A") == "Absent",
+            "The player doesn't exist after leaving");
     }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
