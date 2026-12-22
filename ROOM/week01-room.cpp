@@ -7,29 +7,7 @@
 #include <iostream>
 #include <string>
 #include <unordered_map>
-enum class PlayerState {
-    Offline,//离线
-    Online,//在线未准备
-    Ready//在线已准备
-};
-class User {
-public:
-    User() :
-        name(""), state(PlayerState::Offline) {
-    }
-    User(const std::string& name) :
-        name(name), state(PlayerState::Online) {
-    }
-    PlayerState getState() const{
-        return state;
-    }
-    void setState(PlayerState newstate) {
-        state = newstate;
-    }
-private:
-    std::string name;
-    PlayerState state;
-};
+#include "User.h"
 
 class Room {
 public:
@@ -337,6 +315,18 @@ int main() {
         Room r;
         check(r.join("A") && r.leave("A") && r.describe("A") == "Absent",
             "The player doesn't exist after leaving");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.ready("A") && r.describe("A") == "Ready" && r.disconnect("A") && r.describe("A") == "Offline", "");
+    }
+    {
+        Room r;
+        check(r.join("A") && !r.join("A") && r.describe("A") == "Online", "");
+    }
+    {
+        Room r;
+        check(r.join("A") && r.join("B") && r.describe("X") == "Absent" && r.describe("A") == "Online" && r.describe("B") == "Online", "");
     }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
