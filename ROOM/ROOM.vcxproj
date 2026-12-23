@@ -19,10 +19,12 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Room.cpp" />
     <ClCompile Include="User.cpp" />
     <ClCompile Include="week01-room.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Room.h" />
     <ClInclude Include="User.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
