@@ -306,7 +306,9 @@ int main() {
     }
     {
         Room r;
-        r.join("A"); r.join("B"); r.ready("A"); r.disconnect("A"); r.ready("B");
+        r.join("A"); r.join("B"); r.ready("A"); 
+        check(r.describe("A") == "Ready", "Check A's status");
+        r.disconnect("A"); r.ready("B");
         const Room& view = r;
         check(view.describe("A") == "Offline" && view.describe("B") == "Ready",
             "Player A went offline before playing, while Player B is still online");
