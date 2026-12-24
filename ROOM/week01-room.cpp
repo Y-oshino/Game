@@ -1,12 +1,6 @@
-﻿// 第一周练习 | 双人房间 | C++17
-// 在 Visual Studio 中新建空的控制台项目，把本文件作为唯一的 .cpp 文件运行。
-// 也可在 Visual Studio 开发者命令提示符中使用以下命令
-// cl /EHsc /std:c++17 /utf-8 week01-room.cpp
-// 初次运行应为 0/5。先让第 1 项通过，今天就可以停。
-// 只改 Room 类。用什么容器由你决定，下面提供几个常用的头文件。
-#include <iostream>
+﻿#include <iostream>
 #include "Room.h"
-// 以下为验收用例。每项使用全新的房间，先不要改动。
+// 测试用例
 int main() {
     int score = 0,passed = 0;
     auto check = [&](bool ok, const char* name) {

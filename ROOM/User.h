@@ -1,9 +1,9 @@
-#pragma once
+ï»¿#pragma once
 #include <string>
 enum class PlayerState {
-	Offline,//ÀëÏß
-	Online,//ÔÚÏßÎ´×¼±¸
-	Ready//ÔÚÏßÒÑ×¼±¸
+	Offline,//ç¦»çº¿
+	Online,//åœ¨çº¿æœªå‡†å¤‡
+	Ready//åœ¨çº¿å·²å‡†å¤‡
 };
 class User {
 public:
