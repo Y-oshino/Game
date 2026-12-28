@@ -230,6 +230,13 @@ int main() {
         Room r;
         check(r.join("A") && r.join("B") && r.describe("X") == "Absent" && r.describe("A") == "Online" && r.describe("B") == "Online", "");
     }
+    {
+        Room r;
+        check(r.join("A") && r.describe("A") == "Online" && r.describe("X") == "Absent" &&
+            r.describe("X") == "Absent" && r.count() == 1 && r.describe("A") == "Online" &&
+            r.starts() == 0 && r.join("B") && r.describe("B") == "Online" && r.count() == 2,
+            "Querying not change the room data");
+    }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
 }
