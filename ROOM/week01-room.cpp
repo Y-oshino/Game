@@ -220,22 +220,35 @@ int main() {
     }
     {
         Room r;
-        check(r.join("A") && r.ready("A") && r.describe("A") == "Ready" && r.disconnect("A") && r.describe("A") == "Offline", "");
+        check(r.join("A") && r.ready("A") && r.describe("A") == "Ready" && r.disconnect("A") &&
+            r.describe("A") == "Offline","A's state can change normally");
     }
     {
         Room r;
-        check(r.join("A") && !r.join("A") && r.describe("A") == "Online", "");
+        check(r.join("A") && !r.join("A") && r.describe("A") == "Online", "Adding it again won't change A's state");
     }
     {
         Room r;
-        check(r.join("A") && r.join("B") && r.describe("X") == "Absent" && r.describe("A") == "Online" && r.describe("B") == "Online", "");
+        check(r.join("A") && r.join("B") && r.describe("X") == "Absent" && r.describe("A") == "Online" && r.describe("B") == "Online",
+            "Query does not change the player's status");
     }
     {
         Room r;
-        check(r.join("A") && r.describe("A") == "Online" && r.describe("X") == "Absent" &&
-            r.describe("X") == "Absent" && r.count() == 1 && r.describe("A") == "Online" &&
-            r.starts() == 0 && r.join("B") && r.describe("B") == "Online" && r.count() == 2,
-            "Querying not change the room data");
+        const Room& view = r;
+        check(r.join("A") && view.describe("A") == "Online" && view.describe("X") == "Absent" &&
+            view.describe("X") == "Absent" && view.count() == 1 && view.describe("A") == "Online" &&
+            view.starts() == 0 && r.join("B") && view.describe("B") == "Online" && view.count() == 2,
+            "41. Repeated queries do not change room data");
+    }
+    {
+        Room r;
+        const Room& view = r;
+        check(view.count() == 0 && r.join("A") && r.join("B") && view.describe("A") == "Online"
+            && view.describe("B") == "Online" && r.ready("A") && view.describe("A") == "Ready" && r.disconnect("A")
+            && view.describe("A") == "Offline" && view.count() == 2 && !r.join("C") && r.reconnect("A") &&
+            view.describe("A") == "Online" && r.leave("A") && view.describe("A") == "Absent" && view.count() == 1
+            && r.join("A") && view.describe("A") == "Online" && view.count() == 2 && view.starts() == 0,
+            "42. Full boundary testing");
     }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
