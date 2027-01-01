@@ -77,4 +77,11 @@ std::string Room::describe(const std::string& name) const {
         return "Ready";
     }
     return "Unknown";
-};
+}
+bool Room::copyState(const User* src, User* dst) {
+    if (src == nullptr || dst == nullptr) {
+        return false;
+    }
+    dst->setState(src->getState());
+    return true;
+}

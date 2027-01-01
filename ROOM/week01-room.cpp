@@ -250,6 +250,18 @@ int main() {
             && r.join("A") && view.describe("A") == "Online" && view.count() == 2 && view.starts() == 0,
             "42. Full boundary testing");
     }
+    {
+        Room r;
+        User a("A");
+        User b("B");
+
+        a.setState(PlayerState::Ready);
+
+        User* src = &a;  // 源对象
+        User* dst = &b;  // 目标对象
+        check(r.copyState(&a, &b) && !r.copyState(nullptr, &b) && !r.copyState(&a, nullptr) && !r.copyState(nullptr, nullptr)
+            && r.copyState(&a, &a),"Exchange status");
+    }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
 }

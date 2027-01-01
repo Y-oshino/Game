@@ -1,6 +1,6 @@
 #include "User.h"
 User::User() :
-	name(""), state(PlayerState::Offline) {
+	name(""), state(PlayerState::Online) {
 }
 User::User(const std::string& name) :
 	name(name), state(PlayerState::Online) {

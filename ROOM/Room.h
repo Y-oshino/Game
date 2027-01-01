@@ -13,6 +13,7 @@ public:
 	bool ready(const std::string& name);
 	int starts() const;
 	std::string describe(const std::string& name) const;
+	bool copyState(const User* src,User* dst);
 private:
 	std::unordered_map<std::string, User> player;
 	bool isstart = false;
