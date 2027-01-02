@@ -256,11 +256,9 @@ int main() {
         User b("B");
 
         a.setState(PlayerState::Ready);
-
-        User* src = &a;  // 源对象
-        User* dst = &b;  // 目标对象
-        check(r.copyState(&a, &b) && !r.copyState(nullptr, &b) && !r.copyState(&a, nullptr) && !r.copyState(nullptr, nullptr)
-            && r.copyState(&a, &a),"Exchange status");
+        check(a.getState() == PlayerState::Ready && r.copyState(&a, &b) && a.getState() == PlayerState::Ready && b.getState() == PlayerState::Ready
+            && !r.copyState(nullptr, &b) && !r.copyState(&a, nullptr) && !r.copyState(nullptr, nullptr) && r.copyState(&a, &a),
+            "Copy player state");
     }
     std::cout << "Score: " << passed << "/" << score << '\n';
     return passed == score ? 0 : 1;
